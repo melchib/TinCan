@@ -2,21 +2,24 @@ import { StyleSheet, Text, View, TouchableOpacity, TextInput } from 'react-nativ
 import { useCallback, useEffect, useState } from 'react';
 import { loadMessages } from '../services/messageService';
 import { FlatList } from 'react-native';
-import { getDisplayName } from '../services/userService';
 import { useWindowDimensions } from 'react-native';
 import usePlayback from '../components/usePlayback';
 import { useFocusEffect } from '@react-navigation/native';
 import ProfileIcon from '../components/ProfileIcon';
-import { getGroupColors } from '../services/groupService';
+import { getGroupData, getGroupMemberDetails } from '../services/groupService';
+import GroupMemberBubbles from '../components/GroupMemberBubbles';
 import Octicons from '@expo/vector-icons/Octicons';
 import { MaterialIcons } from '@expo/vector-icons';
 
 
+
 export default function GroupInboxScreen({ navigation, route }) {
-    const { groupID, groupName, groupMembers } = route.params;
+    const { groupID, groupMembers } = route.params;
+    const [groupName, setGroupName] = useState(route.params.groupName);
     const { playRecording, stopPlayback, isPlaying, playingUri } = usePlayback();
     const [messages, setMessages] = useState([]);
     const [memberColors, setMemberColors] = useState({});
+    const [memberDetails, setMemberDetails] = useState([]);
     const { width } = useWindowDimensions();
     const cardWidth = 330;
     const cardMargin = 8;
@@ -29,14 +32,18 @@ export default function GroupInboxScreen({ navigation, route }) {
 
             async function fetchGroupData() {
                 try {
-                    const [groupMessages, groupColors] = await Promise.all([
+                    const [groupMessages, groupData] = await Promise.all([
                         loadMessages(groupID),
-                        getGroupColors(groupID)
+                        getGroupData(groupID)
                     ]);
+
+                    const members = await getGroupMemberDetails(groupData);
 
                     if (active) {
                         setMessages(groupMessages);
-                        setMemberColors(groupColors);
+                        setMemberColors(groupData.memberColors);
+                        setMemberDetails(members);
+                        setGroupName(groupData.groupName);
                     }
                 } catch (error) {
                     console.error("Error loading group data:", error);
@@ -54,6 +61,7 @@ export default function GroupInboxScreen({ navigation, route }) {
 
     return (
         <View style={styles.container}>
+            
             <TouchableOpacity 
             style={styles.settingsButton}
             onPress={() => navigation.navigate('GroupSettings', {groupID})}>
@@ -62,6 +70,14 @@ export default function GroupInboxScreen({ navigation, route }) {
             <Text style={styles.title}>
                 {groupName}
             </Text>
+
+            <View style={styles.groupMembersContainer}>
+                <GroupMemberBubbles
+                    members = {memberDetails}
+                    size = {40}
+                    maxVisible={6}
+                />
+            </View>
 
             <FlatList 
                 data={messages}
@@ -79,7 +95,7 @@ export default function GroupInboxScreen({ navigation, route }) {
                         <View style={styles.profilePhotoSpot}>
                             <ProfileIcon
                                 displayName={item.displayName}
-                                color={memberColors[item.senderID]}
+                                color={memberColors[item.senderID] ?? '#cfcbcb'}
                                 size={80}
                             />
                         </View>
@@ -135,12 +151,12 @@ export default function GroupInboxScreen({ navigation, route }) {
         fontWeight: 'bold',
         textAlign: 'center',
         fontSize: 35,
-        top: 120,
+        top: 100,
         color: 'white'
     },
     messageCard: {
         backgroundColor: '#f8f4ee',
-        top: 170,
+        top: 40,
         width: 330,
         height: 400,
         borderRadius: 100,
@@ -233,5 +249,13 @@ backButton: {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 300
+},
+groupMembersContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 110,
+    width: '100%',
+    zIndex: 10
 },
     });

@@ -4,6 +4,22 @@ import { doc, getDoc, query, collection, where, getDocs, setDoc, updateDoc, arra
 import { auth } from '../firebaseConfig';
 import { getAvailableColor } from '../icons/profileColors';
 import { runTransaction } from 'firebase/firestore';
+import { getDisplayName } from './userService';
+
+export async function getGroupMemberDetails(groupData) {
+    const members = await Promise.all(
+        groupData.members.map(async (memberID) => {
+            const displayName = await getDisplayName(memberID);
+
+            return {
+                id: memberID,
+                displayName,
+                color: groupData.memberColors?.[memberID]
+            };
+        })
+    );
+    return members;
+}
 
 export async function getUserGroups(){
     const userID = auth.currentUser.uid;
@@ -16,12 +32,33 @@ export async function getUserGroups(){
 
     const snapshot = await getDocs(groupsQuery);
    
+    const groups = await Promise.all(
+        snapshot.docs.map(async (groupDocument) => {
+            const groupData = groupDocument.data();
 
-    const groups =
-        snapshot.docs.map((groupDocument) => ({
-        id: groupDocument.id,
-        ...groupDocument.data()
-    }));
+            const memberDetails = await Promise.all(
+                groupData.members.map(async (memberID) => {
+                    const displayName = await getDisplayName(memberID);
+
+                    return {
+                        id: memberID,
+                        displayName: displayName,
+                        color: groupData.memberColors?.[memberID]
+                    };
+                })
+            );
+            return {
+                id: groupDocument.id,
+                ...groupData,
+                memberDetails: memberDetails
+            };
+        })
+    );
+    // const groups =
+    //     snapshot.docs.map((groupDocument) => ({
+    //     id: groupDocument.id,
+    //     ...groupDocument.data()
+    // }));
 
     return groups;
 }
@@ -33,6 +70,7 @@ export async function writeNewGroup(currentUser, groupName, inviteCode){
     const creatorColor = getAvailableColor();
 
     try{
+        console.log("Invite code received by writeNewGroup:", inviteCode);
         await setDoc( groupRef, {
             createdBy: currentUser,
             groupName: groupName,
@@ -101,10 +139,11 @@ export async function generateInviteCode() {
     const array = ['A','B','C','D','E','F','G','H','J','K','L','M','N','P',
         'Q','R','S','T','U','V','W','X','Y','Z',2,3,4,5,6,7,8,9];
     
+        let inviteCode;
         let exists;
         
         do {
-            let inviteCode = '';
+            inviteCode = '';
             for (let i = 0; i < 8; i++){
                 const random = Math.floor(Math.random() * array.length);
                 inviteCode += array[random];

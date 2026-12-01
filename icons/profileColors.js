@@ -2,7 +2,7 @@ export const PROFILE_COLORS = [
     '#810100',
     '#fb6058',
     '#ffd979',
-    '#ffada8',
+    '#ff746d',
     '#3c78d8ff',
     '#91e3e6ff',
     '#8e7cc3ff',

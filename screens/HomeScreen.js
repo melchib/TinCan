@@ -8,6 +8,7 @@ import { getUserGroups } from '../services/groupService';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
 import { logOut } from '../services/userService';
+import GroupMemberBubbles from '../components/GroupMemberBubbles';
 
 
 export default function HomeScreen({ navigation }) {
@@ -19,6 +20,9 @@ export default function HomeScreen({ navigation }) {
 
     useFocusEffect(
         useCallback(() => {
+
+            setIsVisible(false);
+            setUserSettingIsVisible(false);
             async function refreshGroups() {
                 const user = auth.currentUser;
 
@@ -149,6 +153,7 @@ export default function HomeScreen({ navigation }) {
                     <FlatList 
                         style={styles.FlatList}
                         data={groups}
+                        horizontal={false}
                         keyExtractor={(item) => item.id}
                         contentContainerStyle={styles.groupListContent}
                         renderItem={({ item }) => (
@@ -163,6 +168,11 @@ export default function HomeScreen({ navigation }) {
                                     <Text style={styles.groupName}>
                                         {item.groupName}
                                     </Text>
+                                    <GroupMemberBubbles
+                                        members={item.memberDetails}
+                                        size={30}
+                                        maxVisible={3}
+                                    />
                                 </View>
                             </TouchableOpacity>
                             )}
@@ -229,20 +239,29 @@ const styles = StyleSheet.create({
     flex: 1
   },
   groupListContent: {
-    top: 40,
     paddingBottom: 20,
-    left:12,
-    gap: 12
+    gap: 12,
+    alignItems: 'center'
   },
+  FlatList: {
+    width: '100%',
+    flex: 1,
+    marginTop: 45,
+    marginBottom: 3
+},
   groupBubble: {
     backgroundColor: '#f8f3ec',
     height: 80,
     borderRadius: 20,
-    paddingLeft: 15,
-    paddingVertical: 20,
-    minHeight: 60,
-    justifyContent: 'center',
-    width: 320,
+    paddingHorizontal: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: 300,
+  },
+  memberBubbles: {
+    flexDirection: 'row',
+    alignItems: 'center'
   },
   groupName: {
     fontSize: 18,
@@ -317,4 +336,21 @@ settingsMenuButton: {
     borderRadius: 20,
     alignItems: 'center',
 },
+memberBubble: {
+    marginLeft: -6
+},
+extraMembersBubble: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#e4d9d5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -8
+},
+extraMembersText: {
+    color: '#743f43',
+    fontSize: 12,
+    fontWeight: 'bold',
+}
 });
