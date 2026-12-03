@@ -52,14 +52,21 @@ export default function usePlayback() {
   }
 
   function stopPlayback() {
+    try{
     player.pause();
-    setPlayingUri(null);
+    } catch (error) {
+      console.warn("unable to pause audio player:", error);
+    } finally {
+
+      setPlayingUri(null);
+    }
   }
 
   return {
     playRecording,
     stopPlayback,
     isPlaying: playerStatus.playing,
-    playingUri
+    playingUri,
+    didJustFinish: playerStatus.didJustFinish
   };
 }

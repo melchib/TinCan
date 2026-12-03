@@ -8,6 +8,7 @@ import { getUserGroups } from '../services/groupService';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
 import { logOut } from '../services/userService';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import GroupMemberBubbles from '../components/GroupMemberBubbles';
 
 
@@ -88,6 +89,16 @@ export default function HomeScreen({ navigation }) {
     return(
         <View style={styles.container}>
 
+        <LinearGradient
+        colors={['#f7eaea', '#f97c75']}
+        style={styles.background}
+        />
+        <SafeAreaView style={styles.safeArea}>
+            <Image 
+                source={require('../icons/tincanlogo.png')}
+                style={styles.logo}
+                resizeMode="contain"
+            />
             <View style={styles.settingsContainer}>
 
                 {userSettingIsVisible && (
@@ -108,28 +119,17 @@ export default function HomeScreen({ navigation }) {
                     <Text style={{ fontSize: 30, color: '#743f43' }}>...</Text>
                 </TouchableOpacity>
             </View>
-            <View style={styles.logoSection}>
-                <LinearGradient
-                colors={['#f7eaea', '#f97c75']}
-                style={styles.background}
-                />
-                <Image 
-                    source={require('../icons/tincanlogo.png')}
-                    style={{ left: 15, top:-40, width: 250, height: 250 }}
-                    resizeMode="contain"
-                />
-                
-        
-                    <View style={styles.spotlight}>
+            
+
+            <View style={styles.spotlight}>
 
                     {/* Header text */}
-                    <View style={styles.headerBar}>
-                        <Text style={styles.title}>My Groups</Text>
-                    </View>
+                <View style={styles.headerBar}>
+                    <Text style={styles.title}>My Groups</Text>
 
-                    {/* Dropdown menu */}
                     {isVisible && (
                         <View style={styles.addButtonMenu}>
+                            <View style={styles.menuBump} />
                             <TouchableOpacity style={styles.menuButtons}
                             onPress={() => navigation.navigate('CreateGroup')}>
                                 <Text style={styles.btnText}>Create Group</Text>
@@ -142,13 +142,14 @@ export default function HomeScreen({ navigation }) {
                         </View>
                     )}
 
-                    {/* Add button */}
                     <TouchableOpacity
                         style={styles.addButton}
                         onPress={handleAddButtonPress}
                     >
                         <Text style={{ fontSize: 32, color: '#743f43' }}>+</Text>
                     </TouchableOpacity>
+                </View>
+
 
                     <FlatList 
                         style={styles.FlatList}
@@ -181,58 +182,69 @@ export default function HomeScreen({ navigation }) {
                                     {isLoading ? 'Loading groups...' : errorMessage || 'Press the plus button to join a group!'}
                                 </Text>
                             }
-                    />
-                </View>
-            </View>
+                     />
+                    </View>
+            </SafeAreaView>
         </View>
     )
 }
 const styles = StyleSheet.create({
-    container: {
+container: {
+    flex: 1,
+  },
+  logo: {
+    width: '60%',
+    height: 130,
+    marginTop: 0,
+    marginBottom: 30,
+  },
+  safeArea: {
     flex: 1,
     alignItems: 'center',
+    paddingBottom: 15
   },
   headerBar: {
-    // flexDirection: 'row',
-    // justifyContent: 'space-between',
-    zIndex: 100,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    zIndex: 300,
   },
   addButton: {
-    position: 'absolute',
-    top: 20,
-    right: 25,
     backgroundColor: 'white',
     width: 45,
     height: 45,
     borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 300,
+    zIndex: 300
   },
   logoSection: {
-    top: 40,
+    flex: 1,
+    width: '100%',
     alignItems: 'center',
+    paddingBottom: 15
   },
   background: {
     position: 'absolute',
-    left: -100,
-    right: -100,
-    top: -50,
-    height:900
-  },
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+},
   spotlight: {
     backgroundColor: '#ffada8',
-    top:-70,
-    height:600,
-    width:350,
+    flex: 1,
+    minHeight: 0,
+    width: '90%',
     borderRadius: 35
   },
   title: {
     fontFamily: 'Inter',
     fontWeight: 'bold',
     fontSize: 35,
-    top: 20,
-    left: 25,
+    flexShrink: 1,
     color: 'white'
   },
   groupList: {
@@ -240,13 +252,15 @@ const styles = StyleSheet.create({
   },
   groupListContent: {
     paddingBottom: 20,
+    paddingHorizontal: 12,
     gap: 12,
-    alignItems: 'center'
+    alignItems: 'stretch'
   },
   FlatList: {
     width: '100%',
     flex: 1,
-    marginTop: 45,
+    minHeight: 0,
+    // marginTop: 45,
     marginBottom: 3
 },
   groupBubble: {
@@ -254,10 +268,11 @@ const styles = StyleSheet.create({
     height: 80,
     borderRadius: 20,
     paddingHorizontal: 15,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: 300,
+    width: '100%',
   },
   memberBubbles: {
     flexDirection: 'row',
@@ -267,6 +282,8 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: '#743f43',
+    flex: 1,
+    marginRight: 10
   },
   emptyText: {
     color: '#743f43',
@@ -276,14 +293,26 @@ const styles = StyleSheet.create({
 
 addButtonMenu: {
     position: 'absolute',
-    top: 1,
-    right: 1,
-    width: 300,
+    top: 62,
+    right: 10,
+    width: '80%',
+    maxWidth: 300,
     backgroundColor: '#ffd34f',
-    borderRadius: 35,
-    padding: 30,
-    paddingBottom: 65,
+    borderRadius: 30,
+    padding: 20,
+    gap: 10,
     zIndex: 200,
+    overflow: 'visible'
+},
+menuBump: {
+    position: 'absolute',
+    top: -54,
+    right: 0,
+    width: 65,
+    height: 80,
+    borderTopLeftRadius: 35,
+    borderTopRightRadius: 35,
+    backgroundColor: '#ffd34f',
 },
 menuButtons: {
     borderRadius: 28,
@@ -291,7 +320,7 @@ menuButtons: {
     paddingHorizontal: 20,
     alignItems: 'center',
     backgroundColor: '#ec6b6b',
-    top: 34,
+
     marginTop: 10,
 },
 btnText: {
@@ -301,8 +330,8 @@ btnText: {
 },
 settingsContainer: {
     position: 'absolute',
-    top: 60,
-    left: 20,
+    top: 10,
+    left: 0,
     zIndex: 1000,
     elevation: 10,
 },
