@@ -5,6 +5,8 @@ import { useState } from 'react';
 import usePlayback from '../components/usePlayback';
 import useRecording from '../components/useRecording';
 import { writeMessage } from '../services/messageService';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Octicons from '@expo/vector-icons/Octicons';
 
 export default function RecordMemoScreen({ navigation, route }){
     const { groupID, groupName, groupMembers } = route.params;
@@ -45,12 +47,26 @@ export default function RecordMemoScreen({ navigation, route }){
                 style={styles.background}
             
             />
-    {recordingState !== 'stopped' && (
-        <>
-            <Text style={styles.title}>Record a pod for:</Text>
-            <Text style={styles.subtitle}>{groupName}</Text>
-        </>
-    )}
+
+        <SafeAreaView style={styles.safeArea}>
+            {recordingState === 'idle' && (
+                <TouchableOpacity
+                    style={styles.backButton}
+                    onPress={() => navigation.goBack()}
+                >
+                    <Octicons
+                        name="arrow-left"
+                        size={32}
+                        color="#743f43"
+                    />
+                </TouchableOpacity>
+            )}
+             {recordingState !== 'stopped' && (
+           <>
+                <Text style={styles.title}>Record a pod for:</Text>
+                <Text style={styles.subtitle}>{groupName}</Text>
+            </>
+        )}
             
         {/* // screen when state is idle */}
             {recordingState === 'idle' && (
@@ -74,13 +90,6 @@ export default function RecordMemoScreen({ navigation, route }){
             </Text>
 
             <View style={styles.btnRow}>
-                {/* <TouchableOpacity
-                    onPress={pauseRecording}
-                    style={styles.pauseBtn}
-                >
-                    <Text>Pause</Text>
-                </TouchableOpacity> */}
-
 
                 <TouchableOpacity onPress={stopRecording}>
                     <Image
@@ -116,40 +125,40 @@ export default function RecordMemoScreen({ navigation, route }){
         <View style={styles.confirmationScreen}>
             <Text style={styles.confirmationTitle}>Recording complete!</Text>
 
-            <TouchableOpacity
-                style={styles.playButton}
-                onPress={() => playRecording(recordingUri)}
+                <TouchableOpacity
+                    style={styles.playButton}
+                    onPress={() => playRecording(recordingUri)}
                 >
                     {isPlaying ? (
                         <View style={styles.pauseSymbol} />    
                     ) : (
                         <View style={styles.playTriangle} />
                     )}
-            </TouchableOpacity>
+                </TouchableOpacity>
             
-            <View style={styles.confirmationButtons}> 
-                <TouchableOpacity style={styles.deleteButton}
-                    onPress={deleteRecording}
-                    disabled={isSending}>
-                    <Text style={styles.confirmationButtonText}>
-                        Delete
-                    </Text>
-                </TouchableOpacity>
+                <View style={styles.confirmationButtons}> 
+                    <TouchableOpacity style={styles.deleteButton}
+                        onPress={deleteRecording}
+                        disabled={isSending}>
+                        <Text style={styles.confirmationButtonText}>
+                            Delete
+                        </Text>
+                    </TouchableOpacity>
 
-                <TouchableOpacity
-                    style={styles.sendButton}
-                    onPress={sendMessage}
-                    disabled={isSending}
-                >
-                    <Text style={styles.confirmationButtonText}>
-                        {isSending ? 'Sending...' : 'Send'}
-                    </Text>
-                </TouchableOpacity>
+                  <TouchableOpacity
+                        style={styles.sendButton}
+                        onPress={sendMessage}
+                        disabled={isSending}
+                    >
+                        <Text style={styles.confirmationButtonText}>
+                            {isSending ? 'Sending...' : 'Send'}
+                        </Text>
+                    </TouchableOpacity>
+                </View>
             </View>
-        </View>
-    )}
+         )}
 
-
+         </SafeAreaView>
         </View>
     )}
 
@@ -299,5 +308,22 @@ confirmationButtonText: {
     color: 'white',
     fontSize: 18,
     fontWeight: 'bold',
+},
+safeArea: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 20,
+},
+backButton: {
+    position: 'absolute',
+    bottom: 50,
+    left: 25,
+    width: 60,
+    height: 60,
+    backgroundColor: '#ffd979',
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
 },
     })

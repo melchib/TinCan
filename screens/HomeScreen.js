@@ -8,11 +8,12 @@ import { getUserGroups } from '../services/groupService';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
 import { logOut } from '../services/userService';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import GroupMemberBubbles from '../components/GroupMemberBubbles';
 
 
 export default function HomeScreen({ navigation }) {
+    const insets = useSafeAreaInsets();
     const [groups, setGroups] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
@@ -99,7 +100,10 @@ export default function HomeScreen({ navigation }) {
                 style={styles.logo}
                 resizeMode="contain"
             />
-            <View style={styles.settingsContainer}>
+            <View style={[
+                styles.settingsContainer,
+                { top: insets.top + 10 }
+                ]}>
 
                 {userSettingIsVisible && (
                     <View style={styles.settingsMenu}>
@@ -320,7 +324,6 @@ menuButtons: {
     paddingHorizontal: 20,
     alignItems: 'center',
     backgroundColor: '#ec6b6b',
-
     marginTop: 10,
 },
 btnText: {
@@ -330,8 +333,7 @@ btnText: {
 },
 settingsContainer: {
     position: 'absolute',
-    top: 10,
-    left: 0,
+    left: 15,
     zIndex: 1000,
     elevation: 10,
 },
