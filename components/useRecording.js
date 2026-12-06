@@ -1,29 +1,41 @@
 import { useAudioRecorder, AudioModule, RecordingPresets, useAudioPlayer, useAudioRecorderState } from 'expo-audio';
 import { useState, useEffect, useRef } from 'react';
 
-export const MAX_RECORDING_SECONDS = 300;
+export const MAX_RECORDING_SECONDS = 10;
 
 export default function useRecording() {
     const [recordingUri, setRecordingUri] = useState(null);
     const [recordingState, setRecordingState] = useState('idle');
     const [duration, setDuration] = useState(0);
     const lastDuration = useRef(0);
+    const isStopping = useRef(false);
 
     const recorder = useAudioRecorder({
          ...RecordingPresets.HIGH_QUALITY,
         directory: 'document',
       },
+      
       (status) => {
-        if (status.hasError) {
-            console.error(status.error);
+    console.log('Recording status:', status);
+
+    if (status.hasError) {
+        console.error(status.error);
+        return;
+    }
+
+    if (status.isFinished) {
+        const uri = status.url ?? recorder.uri;
+
+        if (!uri) {
+            console.warn('Recording finished without a URI');
             return;
         }
-        if (status.isFinished && status.url) {
-            setDuration(Math.round(lastDuration.current / 1000));
-            setRecordingUri(status.url);
-            setRecordingState('stopped');
-        }
-      }
+
+        setDuration(Math.round(lastDuration.current / 1000));
+        setRecordingUri(uri);
+        setRecordingState('stopped');
+    }
+}
     );
 
   const recorderStatus = useAudioRecorderState(recorder, 100);
@@ -31,8 +43,22 @@ export default function useRecording() {
   useEffect(() => {
     if (recorderStatus.isRecording) {
         lastDuration.current = recorderStatus.durationMillis;
-    }
-  }, [recorderStatus.durationMillis, recorderStatus.isRecording]);
+        }
+    }, [recorderStatus.durationMillis, recorderStatus.isRecording]);
+
+    useEffect(() => {
+        if (
+            recordingState === 'recording' &&
+            recorderStatus.isRecording &&
+            recorderStatus.durationMillis >= MAX_RECORDING_SECONDS * 1000
+        ) {
+            stopRecording();
+        }
+    }, [
+        recorderStatus.durationMillis,
+        recorderStatus.isRecording,
+        recordingState
+    ]);
 
   async function startRecording() {
     try{ 
@@ -82,6 +108,7 @@ export default function useRecording() {
 
             if (remainingSeconds <= 0) {
                 await stopRecording();
+                return;
             }
 
             recorder.record({
@@ -94,8 +121,16 @@ export default function useRecording() {
     }
 
     async function stopRecording() {
+        if (isStopping.current) return;
+        isStopping.current = true;
+
         try{
-            const finalDuration = Math.round(recorder.currentTime);
+            const finalDuration = Math.round(
+                Math.max(
+                recorder.currentTime,
+                lastDuration / 1000
+                )
+            );
             await recorder.stop();
 
             const uri = recorder.uri;
