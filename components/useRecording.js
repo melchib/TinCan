@@ -1,7 +1,7 @@
 import { useAudioRecorder, AudioModule, RecordingPresets, useAudioPlayer, useAudioRecorderState } from 'expo-audio';
 import { useState, useEffect, useRef } from 'react';
 
-export const MAX_RECORDING_SECONDS = 10;
+export const MAX_RECORDING_SECONDS = 300;
 
 export default function useRecording() {
     const [recordingUri, setRecordingUri] = useState(null);
