@@ -1,17 +1,38 @@
 import { useAudioRecorder, AudioModule, RecordingPresets, useAudioPlayer, useAudioRecorderState } from 'expo-audio';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+
+export const MAX_RECORDING_SECONDS = 300;
 
 export default function useRecording() {
     const [recordingUri, setRecordingUri] = useState(null);
     const [recordingState, setRecordingState] = useState('idle');
     const [duration, setDuration] = useState(0);
+    const lastDuration = useRef(0);
 
     const recorder = useAudioRecorder({
-  ...RecordingPresets.HIGH_QUALITY,
-  directory: 'document',
-  });
+         ...RecordingPresets.HIGH_QUALITY,
+        directory: 'document',
+      },
+      (status) => {
+        if (status.hasError) {
+            console.error(status.error);
+            return;
+        }
+        if (status.isFinished && status.url) {
+            setDuration(Math.round(lastDuration.current / 1000));
+            setRecordingUri(status.url);
+            setRecordingState('stopped');
+        }
+      }
+    );
 
   const recorderStatus = useAudioRecorderState(recorder, 100);
+
+  useEffect(() => {
+    if (recorderStatus.isRecording) {
+        lastDuration.current = recorderStatus.durationMillis;
+    }
+  }, [recorderStatus.durationMillis, recorderStatus.isRecording]);
 
   async function startRecording() {
     try{ 
@@ -24,14 +45,19 @@ export default function useRecording() {
 
         await AudioModule.setAudioModeAsync({ 
             allowsRecording: true, 
-            playsInSilentMode: true 
+            playsInSilentMode: true,
+            allowsBackgroundRecording: true,
+            shouldPlayInBackground: true
         });
 
         setRecordingUri(null);
-        setDuration(0); // << here
+        setDuration(0);
+        lastDuration.current = 0;
         
         await recorder.prepareToRecordAsync();
-        recorder.record();
+        recorder.record({
+            forDuration: MAX_RECORDING_SECONDS
+        });
 
         setRecordingState('recording');
 
@@ -51,7 +77,16 @@ export default function useRecording() {
 
     async function resumeRecording() {
         try {
-            recorder.record();
+            const remainingSeconds = 
+                MAX_RECORDING_SECONDS - recorder.currentTime;
+
+            if (remainingSeconds <= 0) {
+                await stopRecording();
+            }
+
+            recorder.record({
+                forDuration: remainingSeconds
+        });
             setRecordingState('recording');
         } catch (error) {
             console.error('Error resuming recording:', error);

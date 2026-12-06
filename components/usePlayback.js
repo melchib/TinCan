@@ -12,13 +12,15 @@ export default function usePlayback() {
 
   const [playingUri, setPlayingUri] = useState(null);
 
-  async function playRecording(audioUri) {
+  async function playRecording(audioUri, senderName = null, groupName = null) {
     if (!audioUri) return;
 
     try {
       await AudioModule.setAudioModeAsync({
         allowsRecording: false,
-        playsInSilentMode: true
+        playsInSilentMode: true,
+        shouldPlayInBackground: true,
+        interruptionMode: 'doNotMix'
       });
 
       // Same audio is currently playing: pause it
@@ -46,6 +48,15 @@ export default function usePlayback() {
       setPlayingUri(audioUri);
       player.play();
 
+      player.setActiveForLockScreen(true, {
+        title: senderName
+        ? `Voice memo from ${senderName}`
+        : 'Voice memo',
+        artist: groupName
+        ? `TinCan - ${groupName}`
+        : 'TinCan'
+      });
+
     } catch (error) {
       console.error('Error playing recording:', error);
     }
@@ -53,7 +64,8 @@ export default function usePlayback() {
 
   function stopPlayback() {
     try{
-    player.pause();
+      player.pause();
+      player.clearLockScreenControls();
     } catch (error) {
       console.warn("unable to pause audio player:", error);
     } finally {

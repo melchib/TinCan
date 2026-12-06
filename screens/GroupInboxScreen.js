@@ -111,7 +111,7 @@ export default function GroupInboxScreen({ navigation, route }) {
             animated: true
         });
 
-        playRecording(nextMessage.audioURL);
+        playRecording(nextMessage.audioURL, nextMessage.displayName, groupName);
     }
 
     useEffect(() => {
@@ -232,7 +232,11 @@ export default function GroupInboxScreen({ navigation, route }) {
                             }
                             ]}>
                         <TouchableOpacity
-                            onPress={() => playRecording(item.audioURL)}
+                            onPress={() => playRecording(
+                                item.audioURL,
+                                item.displayName,
+                                groupName
+                            )}
                         >
                             {isPlaying && playingUri === item.audioURL ? (
                             <View style={styles.pauseSymbol} />

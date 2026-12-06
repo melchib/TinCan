@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 
 import usePlayback from '../components/usePlayback';
-import useRecording from '../components/useRecording';
+import useRecording, {MAX_RECORDING_SECONDS} from '../components/useRecording';
 import { writeMessage } from '../services/messageService';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Octicons from '@expo/vector-icons/Octicons';
@@ -12,6 +12,17 @@ export default function RecordMemoScreen({ navigation, route }){
     const { groupID, groupName, groupMembers } = route.params;
     const { recordingUri, recordingState, duration, durationMillis, startRecording,
         pauseRecording, resumeRecording, stopRecording, resetRecording } = useRecording();
+    const elapsedSeconds = Math.min(
+        Math.floor(durationMillis / 1000), MAX_RECORDING_SECONDS
+    );
+    const minutes = Math.floor(elapsedSeconds / 60);
+    const seconds = elapsedSeconds % 60;
+
+    const formattedTime = `${minutes}:${String(seconds).padStart(2, '0')}`;
+    const remainingSeconds = MAX_RECORDING_SECONDS - elapsedSeconds;
+    const approachingLimit = remainingSeconds <= 30;
+    const progress = elapsedSeconds / MAX_RECORDING_SECONDS;
+
     const { playRecording, stopPlayback, playingMessageID, isPlaying } = usePlayback();
     const [isSending, setIsSending] = useState(false);
 
@@ -85,10 +96,7 @@ export default function RecordMemoScreen({ navigation, route }){
         {/* screen when state is recording  */}
        {recordingState === 'recording' && (
         <View style={styles.recordingControls}>
-            <Text style={styles.timer}>
-                {Math.floor(durationMillis / 1000)}s
-            </Text>
-
+            
             <View style={styles.btnRow}>
 
                 <TouchableOpacity onPress={stopRecording}>
@@ -99,6 +107,29 @@ export default function RecordMemoScreen({ navigation, route }){
                     />
                 </TouchableOpacity>
             </View>
+            <View style={styles.timerContainer}>
+                <Text style={[
+                        styles.timer,
+                        approachingLimit && { color: 'white' }
+                    ]}>
+                        {formattedTime} / 5:00
+                </Text>
+                
+                <View style={styles.progressBar}>
+                    <View style={[
+                        styles.progressFill,
+                        {width: `${progress * 100}%`}
+                    ]} />
+                </View>
+
+                {approachingLimit && (
+                    <Text style={styles.warningText}>
+                        {remainingSeconds} seconds remaining
+                    </Text>
+                )}
+
+            </View>
+
         </View>
     )} 
         {/* Screen when state is paused */}
@@ -212,7 +243,7 @@ export default function RecordMemoScreen({ navigation, route }){
         right: 0,
         transform: [{ translateY: -80 }],
         alignItems: 'center',
-        gap: 25,
+        gap: -30,
     },
     timer: {
         fontFamily: 'Inter',
@@ -227,18 +258,19 @@ export default function RecordMemoScreen({ navigation, route }){
         gap: 20,
     },
     stopImage: {
-        width: 130,
-        height: 130,
+        width: 250,
+        height: 250,
     },
     confirmationScreen: {
-    ...StyleSheet.absoluteFillObject,
+    flex: 1,
+    width: '100%',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 100,
+    paddingBottom: 50,
 },
 
 confirmationTitle: {
-    position: 'absolute',
-    top: 150,
     fontFamily: 'Inter',
     fontWeight: 'bold',
     fontSize: 30,
@@ -250,7 +282,6 @@ playButton: {
     width: 160,
     height: 160,
     borderRadius: 80,
-    top: 300,
     backgroundColor: '#ffda79',
     justifyContent: 'center',
     alignItems: 'center',
@@ -277,13 +308,11 @@ pauseSymbol: {
 },
 
 confirmationButtons: {
-    position: 'absolute',
-    bottom: -500,
-    left: 25,
-    right: 25,
+    width: '100%',
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: -20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 20,
 },
 
 deleteButton: {
@@ -325,5 +354,31 @@ backButton: {
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 100,
+},
+timerContainer: {
+    width: '75%',
+    maxWidth: 300,
+    alignItems: 'center',
+    gap: 10,
+},
+
+progressBar: {
+    width: '100%',
+    height: 6,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 10,
+    overflow: 'hidden',
+},
+
+progressFill: {
+    height: '100%',
+    backgroundColor: '#ffd979',
+    borderRadius: 10,
+},
+
+warningText: {
+    color: 'white',
+    fontSize: 14,
+    textAlign: 'center',
 },
     })
