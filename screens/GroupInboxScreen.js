@@ -14,6 +14,13 @@ import { markAsListened, getListenedMessages } from '../services/listeningHistor
 import { auth } from '../firebaseConfig';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+function formatDuration(duration){
+    const minutes = Math.floor(duration / 60);
+    const seconds = Math.floor(duration % 60);
+
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
 
 
 export default function GroupInboxScreen({ navigation, route }) {
@@ -106,15 +113,39 @@ export default function GroupInboxScreen({ navigation, route }) {
 
         const nextMessage = messages[nextIndex];
 
-        flatListRef.current?.scrollToIndex({
-            index: nextIndex,
-            animated: true
+        if (!nextMessage?.audioURL) return;
+
+        console.log("Autoplay next memo:", {
+            currentIndex,
+            nextIndex,
+            messageID: nextMessage.id,
+            sender: nextMessage.displayName
         });
 
-        playRecording(nextMessage.audioURL, nextMessage.displayName, groupName);
+        playRecording(
+            nextMessage.audioURL, 
+            nextMessage.displayName, 
+            groupName
+        );
+        
+        try {
+            flatListRef.current?.scrollToIndex({
+                index: nextIndex,
+                animated: true
+            });
+        } catch (error) {
+            console.warn('Unable to scroll to next memo:', error);
+        }
+    
     }
 
     useEffect(() => {
+        console.log('Playback status:', {
+            didJustFinish,
+            playingUri,
+            completionHandled: completionHandled.current
+        });
+
         if (!didJustFinish) {
             completionHandled.current = false;
             return;
@@ -246,7 +277,7 @@ export default function GroupInboxScreen({ navigation, route }) {
                         </TouchableOpacity>
                         
                         </View>
-                        <Text style = {styles.lengthText}>{item.duration}s</Text>
+                        <Text style = {styles.lengthText}>{formatDuration(item.duration)}</Text>
                         <Text style = {styles.name}>{item.displayName}</Text>
                         <Text style = {styles.dateText}>{item.dateSent}</Text>
                         <Text>{item.timeSent}</Text>
