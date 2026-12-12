@@ -41,7 +41,10 @@ export default function useRecording() {
   const recorderStatus = useAudioRecorderState(recorder, 100);
 
   useEffect(() => {
-    if (recorderStatus.isRecording) {
+    if (
+        recorderStatus.isRecording && 
+        Number.isFinite(recorderStatus.durationMillis)
+    ) {
         lastDuration.current = recorderStatus.durationMillis;
         }
     }, [recorderStatus.durationMillis, recorderStatus.isRecording]);
@@ -79,6 +82,7 @@ export default function useRecording() {
         setRecordingUri(null);
         setDuration(0);
         lastDuration.current = 0;
+        isStopping.current = false;
         
         await recorder.prepareToRecordAsync();
         recorder.record({
@@ -128,7 +132,7 @@ export default function useRecording() {
             const finalDuration = Math.round(
                 Math.max(
                 recorder.currentTime,
-                lastDuration / 1000
+                lastDuration.current / 1000
                 )
             );
             await recorder.stop();

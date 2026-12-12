@@ -125,7 +125,8 @@ export default function GroupInboxScreen({ navigation, route }) {
         playRecording(
             nextMessage.audioURL, 
             nextMessage.displayName, 
-            groupName
+            groupName,
+            true
         );
         
         try {
