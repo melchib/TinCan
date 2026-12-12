@@ -13,6 +13,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { markAsListened, getListenedMessages } from '../services/listeningHistoryService';
 import { auth } from '../firebaseConfig';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { animated } from '@expo/ui/jetpack-compose/modifiers';
 
 function formatDuration(duration){
     const minutes = Math.floor(duration / 60);
@@ -96,14 +97,36 @@ export default function GroupInboxScreen({ navigation, route }) {
         }, [groupID])
     );
 
+    // useEffect(() => {
+    //     if (initialIndex !== null && messages.length > 0) {
+    //         flatListRef.current?.scrollToIndex({
+    //             index: initialIndex,
+    //             animated: false,
+
+    //         })
+    //     }
+    // }, [initialIndex, messages]);
+
     useEffect(() => {
-        if (initialIndex !== null && messages.length > 0) {
+        if (initialIndex === null || messages.length === 0) {
+            return;
+        }
+
+        flatListRef.current?.scrollToIndex({
+            index: 0,
+            animated: false
+        });
+
+        if (initialIndex === 0) return;
+
+        const timer = setTimeout(() => {
             flatListRef.current?.scrollToIndex({
                 index: initialIndex,
-                animated: false,
+                animated: true
+            });
+        }, 250);
 
-            })
-        }
+        return () => clearTimeout(timer);
     }, [initialIndex, messages]);
 
     function playNextMemo(currentIndex) {
